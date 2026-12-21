@@ -67,9 +67,10 @@ every key the production and staging values files use, then shows
 
 | 406 setting | 482 setting |
 |---|---|
-| `hive.s3.sse.enabled=true`, `hive.s3.sse.type=S3`, `hive.s3.max-connections=1000` | `fs.native-s3.enabled=true`, `s3.sse.type=S3`, `s3.max-connections=1000` |
+| `hive.s3.sse.enabled=true`, `hive.s3.sse.type=S3`, `hive.s3.max-connections=1000` | `fs.s3.enabled=true`, `s3.sse.type=S3`, `s3.max-connections=1000` |
 | `hive.allow-drop-table=true` | removed |
 | `query.hash-partition-count=50` | `query.max-hash-partition-count=50` |
+| `node-scheduler.max-pending-splits-per-task=32` | `node-scheduler.min-pending-splits-per-task=32` |
 | `optimizer.use-mark-distinct=false` | `optimizer.distinct-aggregations-strategy=SINGLE_STEP` |
 | `exchange.compression-enabled=true` | `exchange.compression-codec=LZ4` |
 | `spill-compression-enabled=true` | `spill-compression-codec=LZ4` |
@@ -79,7 +80,8 @@ every key the production and staging values files use, then shows
 | (none) | `experimental.thread-per-driver-scheduler-enabled=false`, keeps the timesharing executor so the waiting-splits autoscaling metric stays comparable |
 | (none) | `deprecated.legacy-varchar-to-char-coercion=true` |
 | (none) | JVM `-Dfile.encoding=UTF-8` |
-| `protocol.v1.alternate-header-name=Presto` | unchanged |
+| `protocol.v1.alternate-header-name=Presto` | unchanged, logs a deprecation warning at startup |
+| `presto.cluster.name` in `cluster-info.properties` | `trino.cluster.name`, the key the 482 plugin reads |
 
 ## Converted `values-production.yaml`
 
@@ -159,7 +161,7 @@ coordinator:
     - "-Dfile.encoding=UTF-8"
   additionalConfigFiles:
     cluster-info.properties: |-
-      presto.cluster.name=trino
+      trino.cluster.name=trino
       notifications.slack.webhook="<slack-webhook-url>"
   annotations:
     karpenter.sh/do-not-disrupt: "true"
@@ -363,7 +365,7 @@ additionalConfigProperties:
   - task.max-worker-threads=32
   - task.concurrency=32
   - node-scheduler.max-splits-per-node=128
-  - node-scheduler.max-pending-splits-per-task=32
+  - node-scheduler.min-pending-splits-per-task=32
   # Keep the timesharing executor so the waiting-splits autoscaling metric stays comparable to 406
   - experimental.thread-per-driver-scheduler-enabled=false
   - deprecated.legacy-varchar-to-char-coercion=true
@@ -376,7 +378,7 @@ additionalCatalogs:
     hive.compression-codec=NONE
     hive.parquet.use-column-names=true
     hive.recursive-directories=true
-    fs.native-s3.enabled=true
+    fs.s3.enabled=true
     s3.sse.type=S3
     s3.max-connections=1000
     parquet.ignore-statistics=true
